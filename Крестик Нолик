@@ -1,0 +1,400 @@
+tic-tac-toe/
+├── index.html
+├── style.css
+└── script.js
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Крестики-нолики</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Крестики-нолики</h1>
+        
+        <div class="game-mode">
+            <button id="twoPlayers">Два игрока</button>
+            <button id="vsBot">Играть с ботом</button>
+        </div>
+
+        <div class="game-info">
+            <div id="currentPlayer">Ход: X</div>
+            <div id="gameStatus"></div>
+        </div>
+
+        <div class="board" id="gameBoard">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <div class="controls">
+            <button id="restart">Новая игра</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Arial', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    text-align: center;
+    max-width: 400px;
+    width: 100%;
+}
+
+h1 {
+    color: #333;
+    margin-bottom: 20px;
+    font-size: 2.5em;
+}
+
+.game-mode {
+    margin-bottom: 20px;
+}
+
+button {
+    background: #667eea;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    margin: 5px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.3s ease;
+}
+
+button:hover {
+    background: #764ba2;
+    transform: translateY(-2px);
+}
+
+button:active {
+    transform: translateY(0);
+}
+
+.game-info {
+    margin: 20px 0;
+    font-size: 18px;
+    font-weight: bold;
+    color: #333;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-gap: 10px;
+    margin: 20px auto;
+    max-width: 300px;
+}
+
+.cell {
+    aspect-ratio: 1;
+    background: #f8f9fa;
+    border: 3px solid #667eea;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 2.5em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.cell:hover {
+    background: #e9ecef;
+    transform: scale(1.05);
+}
+
+.cell.x {
+    color: #e74c3c;
+}
+
+.cell.o {
+    color: #3498db;
+}
+
+.controls {
+    margin-top: 20px;
+}
+
+#gameStatus {
+    margin-top: 10px;
+    font-size: 1.2em;
+    color: #e74c3c;
+    min-height: 30px;
+}
+
+.winning-cell {
+    background-color: #d4edda !important;
+    border-color: #28a745 !important;
+}
+class TicTacToe {
+    constructor() {
+        this.board = Array(9).fill('');
+        this.currentPlayer = 'X';
+        this.gameActive = true;
+        this.gameMode = 'twoPlayers'; // 'twoPlayers' или 'vsBot'
+        this.isBotTurn = false;
+        
+        this.initializeGame();
+    }
+
+    initializeGame() {
+        this.setupEventListeners();
+        this.updateGameInfo();
+    }
+
+    setupEventListeners() {
+        // Кнопки выбора режима игры
+        document.getElementById('twoPlayers').addEventListener('click', () => {
+            this.setGameMode('twoPlayers');
+        });
+
+        document.getElementById('vsBot').addEventListener('click', () => {
+            this.setGameMode('vsBot');
+        });
+
+        // Кнопка новой игры
+        document.getElementById('restart').addEventListener('click', () => {
+            this.restartGame();
+        });
+
+        // Обработчики для клеток
+        document.querySelectorAll('.cell').forEach(cell => {
+            cell.addEventListener('click', (e) => {
+                const index = parseInt(e.target.dataset.index);
+                this.handleCellClick(index);
+            });
+        });
+    }
+
+    setGameMode(mode) {
+        this.gameMode = mode;
+        this.restartGame();
+        
+        // Обновляем текст кнопок
+        const twoPlayersBtn = document.getElementById('twoPlayers');
+        const vsBotBtn = document.getElementById('vsBot');
+        
+        twoPlayersBtn.style.background = mode === 'twoPlayers' ? '#764ba2' : '#667eea';
+        vsBotBtn.style.background = mode === 'vsBot' ? '#764ba2' : '#667eea';
+        
+        this.updateGameInfo();
+    }
+
+    handleCellClick(index) {
+        if (!this.gameActive || this.board[index] !== '') return;
+        
+        // Если игра с ботом и сейчас ход бота - игнорируем клик
+        if (this.gameMode === 'vsBot' && this.isBotTurn) return;
+
+        this.makeMove(index);
+        
+        // Если игра с ботом и игра продолжается - ход бота
+        if (this.gameMode === 'vsBot' && this.gameActive && !this.isBotTurn) {
+            this.isBotTurn = true;
+            setTimeout(() => this.botMove(), 500);
+        }
+    }
+
+    makeMove(index) {
+        this.board[index] = this.currentPlayer;
+        this.updateBoard();
+        
+        if (this.checkWinner()) {
+            this.handleGameEnd(`${this.currentPlayer} победил!`);
+            return;
+        }
+        
+        if (this.isBoardFull()) {
+            this.handleGameEnd('Ничья!');
+            return;
+        }
+        
+        this.switchPlayer();
+        this.updateGameInfo();
+    }
+
+    botMove() {
+        if (!this.gameActive) return;
+        
+        const availableMoves = this.board
+            .map((cell, index) => cell === '' ? index : null)
+            .filter(index => index !== null);
+        
+        if (availableMoves.length === 0) return;
+
+        // Простой ИИ: сначала пытается выиграть, затем блокирует игрока, затем случайный ход
+        let move;
+        
+        // Попытка выиграть
+        move = this.findWinningMove('O');
+        if (move === null) {
+            // Блокировка игрока
+            move = this.findWinningMove('X');
+        }
+        if (move === null) {
+            // Центр
+            if (this.board[4] === '') move = 4;
+            // Углы
+            else if (this.board[0] === '') move = 0;
+            else if (this.board[2] === '') move = 2;
+            else if (this.board[6] === '') move = 6;
+            else if (this.board[8] === '') move = 8;
+            // Случайный ход
+            else move = availableMoves[Math.floor(Math.random() * availableMoves.length)];
+        }
+
+        this.makeMove(move);
+        this.isBotTurn = false;
+    }
+
+    findWinningMove(player) {
+        for (let i = 0; i < 9; i++) {
+            if (this.board[i] === '') {
+                this.board[i] = player;
+                if (this.checkWinner()) {
+                    this.board[i] = '';
+                    return i;
+                }
+                this.board[i] = '';
+            }
+        }
+        return null;
+    }
+
+    checkWinner() {
+        const winPatterns = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // горизонтали
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // вертикали
+            [0, 4, 8], [2, 4, 6] // диагонали
+        ];
+
+        for (const pattern of winPatterns) {
+            const [a, b, c] = pattern;
+            if (this.board[a] && this.board[a] === this.board[b] && this.board[a] === this.board[c]) {
+                // Подсвечиваем выигрышную комбинацию
+                pattern.forEach(index => {
+                    document.querySelector(`.cell[data-index="${index}"]`).classList.add('winning-cell');
+                });
+                return true;
+            }
+        }
+        return false;
+    }
+
+    isBoardFull() {
+        return this.board.every(cell => cell !== '');
+    }
+
+    switchPlayer() {
+        this.currentPlayer = this.currentPlayer === 'X' ? 'O' : 'X';
+    }
+
+    updateBoard() {
+        document.querySelectorAll('.cell').forEach((cell, index) => {
+            cell.textContent = this.board[index];
+            cell.className = 'cell';
+            if (this.board[index] === 'X') {
+                cell.classList.add('x');
+            } else if (this.board[index] === 'O') {
+                cell.classList.add('o');
+            }
+        });
+    }
+
+    updateGameInfo() {
+        const currentPlayerElement = document.getElementById('currentPlayer');
+        const gameStatusElement = document.getElementById('gameStatus');
+        
+        if (this.gameActive) {
+            if (this.gameMode === 'vsBot' && this.currentPlayer === 'O') {
+                currentPlayerElement.textContent = 'Ход: Бот (O)';
+            } else {
+                currentPlayerElement.textContent = `Ход: ${this.currentPlayer}`;
+            }
+            gameStatusElement.textContent = '';
+        }
+    }
+
+    handleGameEnd(message) {
+        this.gameActive = false;
+        document.getElementById('gameStatus').textContent = message;
+        document.getElementById('currentPlayer').textContent = 'Игра завершена';
+    }
+
+    restartGame() {
+        this.board = Array(9).fill('');
+        this.currentPlayer = 'X';
+        this.gameActive = true;
+        this.isBotTurn = false;
+        
+        this.updateBoard();
+        this.updateGameInfo();
+        
+        document.querySelectorAll('.cell').forEach(cell => {
+            cell.classList.remove('winning-cell');
+        });
+    }
+}
+
+// Инициализация игры при загрузке страницы
+document.addEventListener('DOMContentLoaded', () => {
+    new TicTacToe();
+});
+# Крестики-нолики
+
+Простая реализация игры "Крестики-нолики" на чистом JavaScript с возможностью игры вдвоем или против бота.
+
+## Особенности
+
+- 🎮 Два режима игры: два игрока или против бота
+- 🤖 Простой ИИ для игры против компьютера
+- 🎨 Красивый и отзывчивый интерфейс
+- 📱 Адаптивный дизайн
+- ⚡ Подсветка выигрышной комбинации
+
+## Как играть
+
+1. Выберите режим игры:
+   - **Два игрока** - по очереди играют два человека
+   - **Играть с ботом** - игра против компьютера
+
+2. Ходите по очереди, кликая на свободные клетки
+3. Первый игрок всегда играет крестиками (X), второй - ноликами (O)
+4. Для начала новой игры нажмите кнопку "Новая игра"
+
+## Установка
+
+1. Склонируйте репозиторий:
+```bash
+git clone https://github.com/your-username/tic-tac-toe.git
